@@ -16,6 +16,7 @@
 | Classe | Ce qu'elle fait |
 |---|---|
 | `Bungalows\Base` | Ouvre la base SQLite. Elle peut aussi preparer une base en memoire pour les tests. |
+| `Bungalows\CalculDevis` | Refait les controles et calcule le devis pour une demande, reutilise par les routes devis et reservation. |
 | `Bungalows\Dates` | Aide a lire les dates et a faire la liste des nuits. |
 | `Bungalows\DemandeSejour` | Verifie les dates, les adultes, les enfants et la capacite (R1, R3, R4). |
 | `Bungalows\Disponibilite` | Verifie en SQL si une reservation confirmee ou une fermeture bloque les dates (R2). |
@@ -29,6 +30,7 @@
 | `Bungalows\Acompte` | Calcule le montant à verser en ligne selon le net et le délai avant l'arrivée (R12). |
 | `Bungalows\SejourMinimal` | Determine la duree minimale selon les nuits de fete et la haute saison (R7). |
 | `Bungalows\PenaliteAnnulation` | Choisit le palier defini dans sa fonction de configuration et calcule les montants associes (R13, R14). |
+| `Bungalows\Reservation` | Recalcule le devis, verifie la disponibilite et enregistre la reservation dans une transaction `BEGIN IMMEDIATE` (R15). |
 
 ## Cas limites
 
@@ -53,6 +55,7 @@
 | 16 | R11 | 2 adultes pendant 3 nuits, puis 14 nuits (exemple F). | Taxer les 3 nuits (12 000 Ar) puis au plus 7 nuits (28 000 Ar). Les enfants ne sont pas transmis au calcul et ne paient pas cette taxe. | Tests de `TaxeSejour::calculer` pour 3, 7 et plus de 7 nuits reussis. Devis HTTP de l'exemple F : sous-total 3 700 000 Ar, remise 555 000 Ar, net 3 145 000 Ar, taxe 28 000 Ar, total 3 173 000 Ar. |
 | 17 | R12 | Exemples A, F et G du TP. | Acompte de 184 000 Ar pour A, 944 000 Ar pour F; dans G, l'arrivee est dans 3 jours, donc acompte egal au net de 2 340 000 Ar. | Tests HTTP des exemples A, F et G : acomptes conformes. Tests unitaires supplementaires pour le seuil de 7 jours et le plafonnement au net. |
 | 18 | R13, R14 | Arrivee hors saison 7 jours plus tard; arrivee en haute saison 4 jours plus tard; arrivee deja passee. | Appliquer respectivement 30 %, 70 % et 100 % du net; calculer le remboursement et le reste dû selon le montant verse. | 9 cas executes sur `PenaliteAnnulation::calculer`, couvrant les 4 paliers des deux saisons, l'arrivee depassee et l'arrondi de 0,5 vers le haut. |
+| 19 | R15 | Deux connexions controlent le meme bungalow et les memes dates avant d'inserer. | Sans verrou, les deux verifications passent et les insertions creent un doublon. Avec `BEGIN IMMEDIATE`, la seconde demande est refusee pendant la transaction; apres le commit, le controle de disponibilite la refuse aussi. | `php concurrence.php` montre les deux cas. Test de `Reservation::reserver` : insertion valide, doublon refuse et rollback sur exception. |
 
 ## Table pour les annulations
 
