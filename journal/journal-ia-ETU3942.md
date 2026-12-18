@@ -11,6 +11,7 @@
 | 1 | 11h10 | Assistant X, modèle Y | Condition de chevauchement de deux périodes | Modifiée | `<=` remplacé par `<` : le départ et l'arrivée du même jour étaient refusés | Tableau de l'énoncé : 4 cas sur 4, essai Ylang 14 → 16 janvier | `b73c0d8` |
 | 2 | 11h35 | Assistant X, modèle Y | Pourquoi `2027-2-5` est acceptée par ma validation | Gardée | Lecture stricte du format avec `Dates::lire` | Jeu d'essai « départ = arrivée » et essai avec `curl` | `91d2e6c` |
 | 3 | 15h05 | Assistant X, modèle Y | Seuils d'annulation en haute saison | Modifiée | Seuil de 14 jours mal placé : refait avec ma table de décision | Annulations du 28 juillet et du 7 août 2027 | `2a6b9c0` |
+| 4 | 14h10 | Copilot (modèle non indiqué) | Comment savoir si une nuit tombe un jour de week-end pour appliquer R6 | Gardée | Utiliser `format('N')` : vendredi vaut 5 et samedi vaut 6; ces jours reçoivent le coefficient de 120 %. | Vérification du prix du vendredi 5 février : Vanille à 216 000 Ar. | `136753a` |
 
 ## Bilan personnel
 
