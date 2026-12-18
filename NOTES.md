@@ -21,6 +21,7 @@
 | `Bungalows\Disponibilite` | Verifie en SQL si une reservation confirmee ou une fermeture bloque les dates (R2). |
 | `Bungalows\Saisons` | Retourne le coefficient applicable selon la saison de chaque nuit (R5). |
 | `Bungalows\Tarification` | Calcule le prix de chaque nuit avec saison et majoration du week-end (R5, R6). |
+| `Bungalows\SejourMinimal` | Determine la duree minimale selon les nuits de fete et la haute saison (R7). |
 
 ## Cas limites
 
@@ -38,6 +39,7 @@
 | 10 | R4 | Sejour de 30 nuits puis sejour de 31 nuits; demande avec 0 adulte. | Accepter la limite de 30 nuits, refuser 31 nuits et refuser toute demande sans adulte. | Tests de `DemandeSejour` pour les deux durees et l'absence d'adulte. |
 | 11 | R5 | Nuits du 5 et 6 janvier, du 14 et 15 juillet, et du 30 novembre et 1er decembre. | Appliquer respectivement les coefficients 150 %, 100 %, 120 %, 150 %, 120 % et 100 %. | Tests de `Saisons::coefficient` sur les bornes des saisons. |
 | 12 | R6 | Nuit du jeudi 15 juillet 2027, puis nuit du vendredi 16 juillet 2027. | Sur une base de 120 000 Ar, calculer 180 000 Ar le jeudi et 216 000 Ar le vendredi (150 % x 120 %). | Tests de `Tarification::prixNuit` pour le calcul multiplie des coefficients saison et week-end. |
+| 13 | R7 | Sejour du 31 decembre au 2 janvier, ou sejour du 15 au 17 juillet. | Exiger respectivement 5 nuits pour la periode de fete et 3 nuits pour la haute saison. Hors haute saison, le minimum est 1 nuit. | Tests de `SejourMinimal::nuitsMinimum` avec ces periodes et une nuit de basse saison. |
 
 ## Table pour les annulations
 
