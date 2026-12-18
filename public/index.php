@@ -5,6 +5,7 @@ declare(strict_types=1);
 require __DIR__ . '/../vendor/autoload.php';
 
 use Bungalows\Base;
+use Bungalows\Acompte;
 use Bungalows\Dates;
 use Bungalows\DemandeSejour;
 use Bungalows\Disponibilite;
@@ -96,6 +97,7 @@ Flight::route('POST /devis', function (): void {
     $remiseFinale = ['type' => 'aucune', 'pourcentage' => 0, 'montant' => 0, 'net' => 0];
     $taxe = 0;
     $total = 0;
+    $acompte = 0;
     if ($erreurs === []) {
         foreach ($nuits as $nuit) {
             $prix = Tarification::prixNuit((int) $bungalow['prix_base'], $nuit);
@@ -117,6 +119,8 @@ Flight::route('POST /devis', function (): void {
         );
         $taxe = TaxeSejour::calculer($saisie['adultes'], $nombreNuits);
         $total = $remiseFinale['net'] + $taxe;
+        $joursAvantArrivee = Dates::ecartJours($jour, $saisie['arrivee']);
+        $acompte = Acompte::calculer($remiseFinale['net'], $joursAvantArrivee);
     }
 
     $resultat = [
@@ -135,6 +139,7 @@ Flight::route('POST /devis', function (): void {
                 ['Net', $remiseFinale['net']],
                 ['Taxe de séjour (payée sur place)', $taxe],
                 ['Total', $total],
+                ['Acompte à verser en ligne', $acompte],
             ]
             : [],
         'detail' => $detail,

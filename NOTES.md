@@ -26,6 +26,7 @@
 | `Bungalows\RemiseFidelite` | Calcule le pourcentage de fidelite selon les sejours termines et la saison du sejour demande (R9). |
 | `Bungalows\RemiseSejour` | Choisit une seule remise et calcule le net (R10). |
 | `Bungalows\TaxeSejour` | Calcule la taxe des adultes sur un maximum de 7 nuits (R11). |
+| `Bungalows\Acompte` | Calcule le montant à verser en ligne selon le net et le délai avant l'arrivée (R12). |
 | `Bungalows\SejourMinimal` | Determine la duree minimale selon les nuits de fete et la haute saison (R7). |
 
 ## Cas limites
