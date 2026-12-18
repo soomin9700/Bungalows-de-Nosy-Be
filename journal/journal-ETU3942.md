@@ -11,7 +11,7 @@
 | 1 | 18/12 11h46 | 1 | Validation des dates (R1) | `e3d19b0` | Départ = arrivée : refus | `2027-2-5` acceptée à tort, lecture stricte du format |
 | 2 | 18/12 11h59 | 1 | Contrôle de capacité et d'adulte (R3, R4) | `3bbfe9f` | Vanille 2 / 5 enfants : refus | Arrondi supérieur oublié au premier essai |
 | 3 | 18/12 12h05 | 1 | Route `POST /devis`, affichage des refus | `2a6b9c0` | 15 essais du niveau 1 | Tous réussis sauf la date invalide, testée avec `curl` |
-| 4 | 18/12 12h20 | 2 | Saison de chaque nuit (R5) | `07f3ab0` | 1er mai, 14 juillet, 15 décembre | Haute saison de fin d'année : `ou`, pas `et` |
+| 4 | 18/12 13:53 | 2 | Saison de chaque nuit (R5) | `07f3ab0` | 1er mai, 14 juillet, 15 décembre | Haute saison de fin d'année : `ou`, pas `et` |
 | 5 | 18/12 12h50 | 2 | Prix d'une nuit, week-end, arrondi entier (R6) | `18f7a5d` | Vanille vendredi 5 février : 216 000 | Calcul en entiers, plus de `float` |
 
 ## Relectures croisées
