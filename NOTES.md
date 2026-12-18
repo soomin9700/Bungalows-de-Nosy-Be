@@ -31,6 +31,9 @@
 | 5 | R2 | Demande du 8 au 10 mars, jour de la reouverture. | Accepter, car le 8 mars n'est plus dans la fermeture. | Test avec une base en memoire : libre. |
 | 6 | R2 | Une reservation avec le statut `ANNULEE` a les memes dates que la demande. | Accepter, une reservation annulee ne bloque pas. | Test avec une base en memoire : libre. |
 | 7 | R2 | On ignore une reservation pendant le controle de ses dates. Une autre reservation peut aussi etre presente. | Ignorer seulement la reservation demandee. L'autre doit encore bloquer si elle chevauche. | Test avec une base en memoire : exclusion testee avec et sans autre conflit. |
+| 8 | R1 | Arrivee le 30 fevrier, arrivee dans le passe, ou depart le meme jour que l'arrivee. | Refuser une date impossible, une arrivee passee ou un depart qui n'est pas apres l'arrivee. Une arrivee a la date du jour est acceptee. | Tests de `DemandeSejour` avec le 30 fevrier, une arrivee passee et un sejour commencant le jour meme. |
+| 9 | R3 | Vanille a 4 places : 2 adultes et 4 enfants, puis 2 adultes et 5 enfants. | Accepter le premier cas (2 + ceil(4/2) = 4 places) et refuser le second (2 + ceil(5/2) = 5 places). | Tests de `DemandeSejour` aux deux limites de capacite. |
+| 10 | R4 | Sejour de 30 nuits puis sejour de 31 nuits; demande avec 0 adulte. | Accepter la limite de 30 nuits, refuser 31 nuits et refuser toute demande sans adulte. | Tests de `DemandeSejour` pour les deux durees et l'absence d'adulte. |
 
 ## Table pour les annulations
 
