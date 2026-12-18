@@ -13,6 +13,8 @@
 | 3 | 18/12 12h05 | 1 | Route `POST /devis`, affichage des refus | `2a6b9c0` | 15 essais du niveau 1 | Tous réussis sauf la date invalide, testée avec `curl` |
 | 4 | 18/12 13:53 | 2 | Saison de chaque nuit (R5) | `07f3ab0` | 1er mai, 14 juillet, 15 décembre | Haute saison de fin d'année : `ou`, pas `et` |
 | 5 | 18/12 14:12 | 2 | Prix d'une nuit, week-end, arrondi entier (R6) | `136753a` | Vanille vendredi 5 février : 216 000 | Calcul en entiers, plus de `float` |
+| 6 | 18/12 14h23 | 2 | Durée minimale de séjour selon les saisons (R7) | `174594e` | Période du 31/12 au 02/01 : minimum de 5 nuits; haute saison du 15 au 17 juillet : 3 nuits; basse saison : 1 nuit | Le minimum est déterminé à partir des nuits du séjour. |
+| 7 | 18/12 16h22 | 3 | Annulation et calcul des pénalités selon R13 et R14 | `c8ce07e` | 9 cas sur `PenaliteAnnulation::calculer` : quatre paliers des deux saisons, arrivée dépassée et arrondi de 0,5 | Les seuils sont doublés en haute saison selon la nuit d'arrivée; pénalité calculée sur le net, avec remboursement et reste dû. |
 
 ## Relectures croisées
 
@@ -26,5 +28,5 @@
 | Niveau | Étiquette Git | Hash |
 |---|---|---|
 | 1 | `niveau-1` | `2a6b9c0` |
-| 2 | ``| |
+| 2 | | |
 | 3 | | |
