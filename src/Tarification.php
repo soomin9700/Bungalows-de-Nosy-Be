@@ -18,10 +18,6 @@ final class Tarification
         $coefficientWeekend = $jourSemaine === 5 || $jourSemaine === 6 ? 120 : 100;
         $pourcentage = Saisons::coefficient($date) * $coefficientWeekend;
 
-        return (int) round(
-            $prixBase * $pourcentage / 10000,
-            0,
-            PHP_ROUND_HALF_UP
-        );
+        return intdiv($prixBase * $pourcentage + 5000, 10000);
     }
 }
