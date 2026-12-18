@@ -7,6 +7,8 @@ require __DIR__ . '/../vendor/autoload.php';
 use Bungalows\Base;
 use Bungalows\DemandeSejour;
 use Bungalows\Disponibilite;
+use Bungalows\Dates;
+use Bungalows\Saisons;
 
 Flight::set('flight.views.path', __DIR__ . '/../app/views');
 
@@ -56,6 +58,7 @@ Flight::route('GET /', fn () => page());
 
 Flight::route('POST /devis', function (): void {
     $saisie = demande();
+    
     $db = Base::ouvrir();
     $requete = $db->prepare('SELECT * FROM bungalow WHERE id = :id');
     $requete->execute(['id' => $saisie['id_bungalow']]);
@@ -72,10 +75,22 @@ Flight::route('POST /devis', function (): void {
         $erreurs[] = 'Le bungalow n’est pas disponible pour ces dates.';
     }
 
+    $detail = [];
+    $sousTotal = 0;
+    if ($erreurs === []) {
+        foreach (Dates::nuits($saisie['arrivee'], $saisie['depart']) as $nuit) {
+            $prix = Saisons::prixNuit((int) $bungalow['prix_base'], $nuit);
+            $detail[] = [$nuit, $prix];
+            $sousTotal += $prix;
+        }
+    }
+
     $resultat = [
         'erreurs' => $erreurs,
-        'lignes' => [],
-        'detail' => [],
+        'lignes' => $erreurs === []
+            ? [['Nombre de nuits', count($detail) . ' nuits'], ['Sous-total saisonnier', $sousTotal]]
+            : [],
+        'detail' => $detail,
         'reservable' => $erreurs === [],
     ];
     page([
