@@ -86,6 +86,6 @@ final class Reservation
 
     private static function estVerrouillee(PDOException $exception): bool
     {
-        return in_array((int) ($exception->errorInfo[1] ?? 0), [5, 6], true);
+        return \in_array((int) ($exception->errorInfo[1] ?? 0), [5, 6], true);
     }
 }
