@@ -14,7 +14,8 @@ final class Tarification
             throw new InvalidArgumentException('La date doit être au format AAAA-MM-JJ.');
         }
 
-        $coefficientWeekend = (int) $jour->format('N') >= 5 ? 120 : 100;
+        $jourSemaine = (int) $jour->format('N');
+        $coefficientWeekend = $jourSemaine === 5 || $jourSemaine === 6 ? 120 : 100;
         $pourcentage = Saisons::coefficient($date) * $coefficientWeekend;
 
         return (int) round(

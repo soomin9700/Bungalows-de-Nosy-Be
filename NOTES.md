@@ -24,6 +24,7 @@
 | `Bungalows\Saisons` | Calcule le coefficient de saison et le prix de chaque nuit (R5). |
 | `Bungalows\RemiseLongueDuree` | Calcule la remise selon le nombre de nuits (R8). |
 | `Bungalows\RemiseFidelite` | Calcule le pourcentage de fidelite selon les sejours termines et la saison du sejour demande (R9). |
+| `Bungalows\RemiseSejour` | Choisit une seule remise et calcule le net (R10). |
 | `Bungalows\SejourMinimal` | Determine la duree minimale selon les nuits de fete et la haute saison (R7). |
 
 ## Cas limites
@@ -41,10 +42,11 @@
 | 9 | R3 | Vanille a 4 places : 2 adultes et 4 enfants, puis 2 adultes et 5 enfants. | Accepter le premier cas (2 + ceil(4/2) = 4 places) et refuser le second (2 + ceil(5/2) = 5 places). | Tests de `DemandeSejour` aux deux limites de capacite. |
 | 10 | R4 | Sejour de 30 nuits puis sejour de 31 nuits; demande avec 0 adulte. | Accepter la limite de 30 nuits, refuser 31 nuits et refuser toute demande sans adulte. | Tests de `DemandeSejour` pour les deux durees et l'absence d'adulte. |
 | 11 | R5 | Nuits du 5 et 6 janvier, du 14 et 15 juillet, et du 30 novembre et 1er decembre. | Appliquer respectivement les coefficients 150 %, 100 %, 120 %, 150 %, 120 % et 100 %. | Tests de `Saisons::coefficient` sur les bornes des saisons. |
-| 12 | R6 | Nuit du jeudi 15 juillet 2027, puis nuit du vendredi 16 juillet 2027. | Sur une base de 120 000 Ar, calculer 180 000 Ar le jeudi et 216 000 Ar le vendredi (150 % x 120 %). | Tests de `Tarification::prixNuit` pour le calcul multiplie des coefficients saison et week-end. |
+| 12 | R6 | Nuits du jeudi 15, vendredi 16, samedi 17 et dimanche 18 juillet 2027. | Sur une base de 120 000 Ar, calculer 180 000 Ar jeudi, 216 000 Ar vendredi et samedi, puis 180 000 Ar dimanche. Le dimanche ne recoit pas la majoration week-end. | Tests de `Tarification::prixNuit` sur les jours de semaine et le dimanche. |
 | 12 | R8 | Sejours de 6, 7, 13 et 14 nuits. | Aucune remise a 6 nuits, 10 % de 7 a 13 nuits et 15 % a partir de 14 nuits. | A tester avec `RemiseLongueDuree::calculer`; verifier aussi l'arrondi sur un sous-total de 1 005 Ar a 10 % (remise de 101 Ar). |
 | 13 | R7 | Sejour du 31 decembre au 2 janvier, ou sejour du 15 au 17 juillet. | Exiger respectivement 5 nuits pour la periode de fete et 3 nuits pour la haute saison. Hors haute saison, le minimum est 1 nuit. | Tests de `SejourMinimal::nuitsMinimum` avec ces periodes et une nuit de basse saison. |
 | 14 | R9 | Client avec 2 ou 5 sejours termines, courriel en majuscules avec espaces, sejour futur ou annule, ou nuit de haute saison. | Donner 5 % a partir de 2 sejours et 8 % a partir de 5. Ignorer les sejours futurs et annules, et ne pas donner la remise si une nuit demandee est en haute saison. | Tests de `RemiseFidelite::pourcentage` sur une base en memoire : Rakoto 5 %, Faly 8 %, variations de courriel, sejours non termines et haute saison. |
+| 15 | R10 | Faly a 7 nuits : duree 10 %, fidelite 8 %. Faly a 5 nuits : duree 0 %, fidelite 8 %. | Garder seulement la duree dans le premier cas et la fidelite dans le second. En cas d'egalite, garder la duree. | Tests de `RemiseSejour::choisir` pour C, D, D2, aucune remise, l'egalite et l'arrondi : reussis. Le test HTTP C donne un sous-total trop haut (1 368 000 au lieu de 1 332 000), car `Tarification` compte aussi le dimanche comme week-end (R6, a revoir avec A). Le test HTTP D donne les valeurs attendues. |
 
 ## Table pour les annulations
 
