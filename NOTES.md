@@ -25,6 +25,7 @@
 | `Bungalows\RemiseLongueDuree` | Calcule la remise selon le nombre de nuits (R8). |
 | `Bungalows\RemiseFidelite` | Calcule le pourcentage de fidelite selon les sejours termines et la saison du sejour demande (R9). |
 | `Bungalows\RemiseSejour` | Choisit une seule remise et calcule le net (R10). |
+| `Bungalows\TaxeSejour` | Calcule la taxe des adultes sur un maximum de 7 nuits (R11). |
 | `Bungalows\SejourMinimal` | Determine la duree minimale selon les nuits de fete et la haute saison (R7). |
 
 ## Cas limites
@@ -47,6 +48,7 @@
 | 13 | R7 | Sejour du 31 decembre au 2 janvier, ou sejour du 15 au 17 juillet. | Exiger respectivement 5 nuits pour la periode de fete et 3 nuits pour la haute saison. Hors haute saison, le minimum est 1 nuit. | Tests de `SejourMinimal::nuitsMinimum` avec ces periodes et une nuit de basse saison. |
 | 14 | R9 | Client avec 2 ou 5 sejours termines, courriel en majuscules avec espaces, sejour futur ou annule, ou nuit de haute saison. | Donner 5 % a partir de 2 sejours et 8 % a partir de 5. Ignorer les sejours futurs et annules, et ne pas donner la remise si une nuit demandee est en haute saison. | Tests de `RemiseFidelite::pourcentage` sur une base en memoire : Rakoto 5 %, Faly 8 %, variations de courriel, sejours non termines et haute saison. |
 | 15 | R10 | Faly a 7 nuits : duree 10 %, fidelite 8 %. Faly a 5 nuits : duree 0 %, fidelite 8 %. | Garder seulement la duree dans le premier cas et la fidelite dans le second. En cas d'egalite, garder la duree. | Tests de `RemiseSejour::choisir` pour C, D, D2, aucune remise, l'egalite et l'arrondi : reussis. Le test HTTP C donne un sous-total trop haut (1 368 000 au lieu de 1 332 000), car `Tarification` compte aussi le dimanche comme week-end (R6, a revoir avec A). Le test HTTP D donne les valeurs attendues. |
+| 16 | R11 | 2 adultes pendant 3 nuits, puis 14 nuits. | Taxer les 3 nuits (12 000 Ar) puis au plus 7 nuits (28 000 Ar). Les enfants ne sont pas transmis au calcul et ne paient pas cette taxe. | Tests de `TaxeSejour::calculer` pour 3, 7 et plus de 7 nuits. |
 
 ## Table pour les annulations
 
