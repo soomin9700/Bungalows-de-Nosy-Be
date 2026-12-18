@@ -12,7 +12,8 @@
 | 2 | 18/12 13h14 | 1 | Requête SQL de disponibilité, réservations confirmées | `58eaf89` | Ylang 13 → 15 janvier : refus | |
 | 3 | 18/12 13h26 | 1 | Fermetures dans la disponibilité | `58eaf89` | Vanille 8 → 10 mars : accepté | |
 | 4 | 18/12 14h11 | 2 | Remise de longue durée et affichage dans le devis (R8) | `8d9c155` | 6 (aucune remise), 7(remise de 133 200 ar), 13(remse 10%) et 14 nuits( remise 10% + arrondi de 100,5 Ar à 101 Ar) | j ai pas fait de variable globale, mais c est fesable |
-| 5 | 18/12 14h41 | 2 | Calcul du pourcentage de fidélité (R9) | `c5f4516` | Rakoto (2 terminés) : 5 % ; Faly (5) : 8 % ; courriel avec majuscules et espaces : 5 % ; `mixed` (1 terminé + 1 futur) : 0 % ; `cancelled` (2 annulés) : 0 % ; départ le 18/12/2026 : compté ; Faly avec nuit du 15/07/2027 : 0 % | Tests de la méthode sur base mémoire ; intégration au devis à faire avec R10 |
+| 5 | 18/12 14h41 | 2 | Calcul du pourcentage de fidélité (R9) | `c5f4516` | Rakoto (2 terminés) : 5 % ; Faly (5) : 8 % ; courriel avec majuscules et espaces : 5 % ; `mixed` (1 terminé + 1 futur) : 0 % ; `cancelled` (2 annulés) : 0 % ; départ le 18/12/2026 : compté ; Faly avec nuit du 15/07/2027 : 0 % | Tests de la méthode sur base mémoire ; intégré au devis avec R10 |
+| 6 | 18/12 15h02 | 2 | Choix d'une seule remise (R10) | `50462a4` | Exemples A, C, D et D2 : A aucune ; C garde la durée 10 % plutôt que fidélité 8 % ; D fidélité 8 % ; D2 fidélité 5 %. Les tests de sélection passent. En HTTP, D est correct ; C donne 1 368 000 Ar au lieu de 1 332 000 Ar à cause de R6 (dimanche compté week-end). | Le test HTTP C reste à refaire après correction de R6 par A. |
 
 ## Relectures croisées
 
