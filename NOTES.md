@@ -23,6 +23,7 @@
 | `Bungalows\Tarification` | Calcule le prix de chaque nuit avec saison et majoration du week-end (R5, R6). |
 | `Bungalows\Saisons` | Calcule le coefficient de saison et le prix de chaque nuit (R5). |
 | `Bungalows\RemiseLongueDuree` | Calcule la remise selon le nombre de nuits (R8). |
+| `Bungalows\SejourMinimal` | Determine la duree minimale selon les nuits de fete et la haute saison (R7). |
 
 ## Cas limites
 
@@ -41,6 +42,7 @@
 | 11 | R5 | Nuits du 5 et 6 janvier, du 14 et 15 juillet, et du 30 novembre et 1er decembre. | Appliquer respectivement les coefficients 150 %, 100 %, 120 %, 150 %, 120 % et 100 %. | Tests de `Saisons::coefficient` sur les bornes des saisons. |
 | 12 | R6 | Nuit du jeudi 15 juillet 2027, puis nuit du vendredi 16 juillet 2027. | Sur une base de 120 000 Ar, calculer 180 000 Ar le jeudi et 216 000 Ar le vendredi (150 % x 120 %). | Tests de `Tarification::prixNuit` pour le calcul multiplie des coefficients saison et week-end. |
 | 12 | R8 | Sejours de 6, 7, 13 et 14 nuits. | Aucune remise a 6 nuits, 10 % de 7 a 13 nuits et 15 % a partir de 14 nuits. | A tester avec `RemiseLongueDuree::calculer`; verifier aussi l'arrondi sur un sous-total de 1 005 Ar a 10 % (remise de 101 Ar). |
+| 13 | R7 | Sejour du 31 decembre au 2 janvier, ou sejour du 15 au 17 juillet. | Exiger respectivement 5 nuits pour la periode de fete et 3 nuits pour la haute saison. Hors haute saison, le minimum est 1 nuit. | Tests de `SejourMinimal::nuitsMinimum` avec ces periodes et une nuit de basse saison. |
 
 ## Table pour les annulations
 

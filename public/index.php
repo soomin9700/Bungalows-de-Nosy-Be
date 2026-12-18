@@ -8,6 +8,7 @@ use Bungalows\Base;
 use Bungalows\Dates;
 use Bungalows\DemandeSejour;
 use Bungalows\Disponibilite;
+use Bungalows\SejourMinimal;
 use Bungalows\Tarification;
 use Bungalows\RemiseLongueDuree;
 use Bungalows\Saisons;
@@ -68,13 +69,21 @@ Flight::route('POST /devis', function (): void {
     $jour = jourDuFormulaire();
 
     $erreurs = DemandeSejour::erreurs($saisie, $bungalow, $jour);
-    if ($erreurs === [] && !Disponibilite::estDisponible(
-        $db,
-        $saisie['id_bungalow'],
-        $saisie['arrivee'],
-        $saisie['depart']
-    )) {
-        $erreurs[] = 'Le bungalow n’est pas disponible pour ces dates.';
+    $nuits = [];
+    if ($erreurs === []) {
+        $nuits = Dates::nuits($saisie['arrivee'], $saisie['depart']);
+        $minimum = SejourMinimal::nuitsMinimum($nuits);
+        if (count($nuits) < $minimum) {
+            $erreurs[] = "Ce séjour doit durer au moins $minimum nuits.";
+        }
+        if (!Disponibilite::estDisponible(
+            $db,
+            $saisie['id_bungalow'],
+            $saisie['arrivee'],
+            $saisie['depart']
+        )) {
+            $erreurs[] = 'Le bungalow n’est pas disponible pour ces dates.';
+        }
     }
 
     $detail = [];
@@ -82,7 +91,7 @@ Flight::route('POST /devis', function (): void {
     $nombreNuits = 0;
     $remiseDuree = ['pourcentage' => 0, 'montant' => 0];
     if ($erreurs === []) {
-        foreach (Dates::nuits($saisie['arrivee'], $saisie['depart']) as $nuit) {
+        foreach ($nuits as $nuit) {
             $prix = Tarification::prixNuit((int) $bungalow['prix_base'], $nuit);
             $detail[] = [$nuit, $prix];
             $sousTotal += $prix;
