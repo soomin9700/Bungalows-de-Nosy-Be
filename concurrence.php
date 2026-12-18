@@ -68,21 +68,25 @@ try {
     );
 
     $jour = '2026-12-18';
-    $sansVerrou = [
+    $sansVerrou1 = [
         'id_bungalow' => 1,
-        'nom_client' => 'Client sans verrou',
-        'email' => 'sans-verrou@example.test',
+        'nom_client' => 'Client 1 sans verrou',
+        'email' => 'client1@example.test',
         'arrivee' => '2027-02-01',
         'depart' => '2027-02-03',
         'adultes' => 2,
         'enfants' => 0,
     ];
-    $devis1 = CalculDevis::calculer($premiere, $sansVerrou, $jour);
-    $devis2 = CalculDevis::calculer($seconde, $sansVerrou, $jour);
+    $sansVerrou2 = array_merge($sansVerrou1, [
+        'nom_client' => 'Client 2 sans verrou',
+        'email' => 'client2@example.test',
+    ]);
+    $devis1 = CalculDevis::calculer($premiere, $sansVerrou1, $jour);
+    $devis2 = CalculDevis::calculer($seconde, $sansVerrou2, $jour);
     verifierDevisValide($devis1);
     verifierDevisValide($devis2);
-    insererSansVerrou($premiere, $sansVerrou, $devis1, $jour);
-    insererSansVerrou($seconde, $sansVerrou, $devis2, $jour);
+    insererSansVerrou($premiere, $sansVerrou1, $devis1, $jour);
+    insererSansVerrou($seconde, $sansVerrou2, $devis2, $jour);
 
     $nombreSansVerrou = (int) $premiere->query(
         "SELECT COUNT(*) FROM reservation
@@ -93,28 +97,33 @@ try {
     }
     echo "Sans verrou : les deux contrôles passent avant les insertions, puis deux réservations identiques sont enregistrées.\n";
 
-    $avecVerrou = $sansVerrou;
-    $avecVerrou['nom_client'] = 'Client avec verrou';
-    $avecVerrou['email'] = 'avec-verrou@example.test';
-    $avecVerrou['arrivee'] = '2027-02-05';
-    $avecVerrou['depart'] = '2027-02-07';
+    $avecVerrou1 = array_merge($sansVerrou1, [
+        'nom_client' => 'Client 1 avec verrou',
+        'email' => 'client3@example.test',
+        'arrivee' => '2027-02-05',
+        'depart' => '2027-02-07',
+    ]);
+    $avecVerrou2 = array_merge($avecVerrou1, [
+        'nom_client' => 'Client 2 avec verrou',
+        'email' => 'client4@example.test',
+    ]);
 
     $premiere->exec('BEGIN IMMEDIATE');
     $transactionOuverte = true;
-    $devisVerrouille = CalculDevis::calculer($premiere, $avecVerrou, $jour);
+    $devisVerrouille = CalculDevis::calculer($premiere, $avecVerrou1, $jour);
     verifierDevisValide($devisVerrouille);
 
-    $refusPendantTransaction = Reservation::reserver($seconde, $avecVerrou, $jour);
+    $refusPendantTransaction = Reservation::reserver($seconde, $avecVerrou2, $jour);
     if ($refusPendantTransaction['erreurs'] === []) {
         throw new RuntimeException('La seconde demande aurait dû être refusée pendant le verrou.');
     }
     echo "Avec BEGIN IMMEDIATE : la seconde demande est refusée pendant la transaction active.\n";
 
-    insererSansVerrou($premiere, $avecVerrou, $devisVerrouille, $jour);
+    insererSansVerrou($premiere, $avecVerrou1, $devisVerrouille, $jour);
     $premiere->exec('COMMIT');
     $transactionOuverte = false;
 
-    $refusApresCommit = Reservation::reserver($seconde, $avecVerrou, $jour);
+    $refusApresCommit = Reservation::reserver($seconde, $avecVerrou2, $jour);
     if ($refusApresCommit['erreurs'] === []) {
         throw new RuntimeException('La seconde demande aurait dû être refusée après le commit.');
     }
