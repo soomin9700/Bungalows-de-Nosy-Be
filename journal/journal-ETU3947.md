@@ -11,9 +11,7 @@
 | 1 | 18/12 11h40 | 1 | Condition de chevauchement entre deux périodes (R2) | `4e1f9a2` | Tableau à la main : 4 cas sur 4 | Dessin de deux segments en tete avant de coder |
 | 2 | 18/12 13h14 | 1 | Requête SQL de disponibilité, réservations confirmées | `58eaf89` | Ylang 13 → 15 janvier : refus | |
 | 3 | 18/12 13h26 | 1 | Fermetures dans la disponibilité | `58eaf89` | Vanille 8 → 10 mars : accepté | |
-| 4 | 18/12 13h30 | 2 | Séjour minimal (R7) | `d4c2e76` | 24 → 27 décembre 2027 : refus | La boucle sur les nuits ne s'arrête pas à la première nuit de haute saison |
-| 5 | 18/12 14h10 | 2 | Remises, non-cumul, fidélité (R8 à R10) | `3b5a8f1` | Exemples C, D, D2, E | Fidélité absente en haute saison, testée sur E |
-| 6 | 18/12 14h40 | 2 | Taxe et acompte (R11, R12) | `f6e07c3` | Exemples G et H | Acompte arrondi au millier supérieur |
+| 4 | 18/12 14h11 | 2 | Remise de longue durée et affichage dans le devis (R8) | `8d9c155` | 6 (aucune remise), 7(remise de 133 200 ar), 13(remse 10%) et 14 nuits( remise 10% + arrondi de 100,5 Ar à 101 Ar) | j ai pas fait de variable globale, mais c est fesable |
 
 ## Relectures croisées
 
@@ -26,5 +24,5 @@
 | Niveau | Étiquette Git | Hash |
 |---|---|---|
 | 1 | | |
-| 2 | `niveau-2` | `f6e07c3` |
+| 2 | | |
 | 3 | | |
