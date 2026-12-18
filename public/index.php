@@ -9,6 +9,8 @@ use Bungalows\Dates;
 use Bungalows\DemandeSejour;
 use Bungalows\Disponibilite;
 use Bungalows\Tarification;
+use Bungalows\RemiseLongueDuree;
+use Bungalows\Saisons;
 
 Flight::set('flight.views.path', __DIR__ . '/../app/views');
 
@@ -77,18 +79,27 @@ Flight::route('POST /devis', function (): void {
 
     $detail = [];
     $sousTotal = 0;
+    $nombreNuits = 0;
+    $remiseDuree = ['pourcentage' => 0, 'montant' => 0];
     if ($erreurs === []) {
         foreach (Dates::nuits($saisie['arrivee'], $saisie['depart']) as $nuit) {
             $prix = Tarification::prixNuit((int) $bungalow['prix_base'], $nuit);
             $detail[] = [$nuit, $prix];
             $sousTotal += $prix;
         }
+        $nombreNuits = count($detail);
+        $remiseDuree = RemiseLongueDuree::calculer($nombreNuits, $sousTotal);
     }
 
     $resultat = [
         'erreurs' => $erreurs,
         'lignes' => $erreurs === []
-            ? [['Nombre de nuits', count($detail) . ' nuits'], ['Sous-total', $sousTotal]]
+            ? [
+                ['Nombre de nuits', $nombreNuits . ' nuits'],
+                ['Sous-total', $sousTotal],
+                ['Remise longue durée (' . $remiseDuree['pourcentage'] . ' %)', $remiseDuree['montant']],
+                ['Net après remise longue durée', $sousTotal - $remiseDuree['montant']],
+            ]
             : [],
         'detail' => $detail,
         'reservable' => $erreurs === [],
