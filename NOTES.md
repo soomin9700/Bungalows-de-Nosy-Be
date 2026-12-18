@@ -23,6 +23,7 @@
 | `Bungalows\Tarification` | Calcule le prix de chaque nuit avec saison et majoration du week-end (R5, R6). |
 | `Bungalows\Saisons` | Calcule le coefficient de saison et le prix de chaque nuit (R5). |
 | `Bungalows\RemiseLongueDuree` | Calcule la remise selon le nombre de nuits (R8). |
+| `Bungalows\RemiseFidelite` | Calcule le pourcentage de fidelite selon les sejours termines et la saison du sejour demande (R9). |
 | `Bungalows\SejourMinimal` | Determine la duree minimale selon les nuits de fete et la haute saison (R7). |
 
 ## Cas limites
@@ -43,6 +44,7 @@
 | 12 | R6 | Nuit du jeudi 15 juillet 2027, puis nuit du vendredi 16 juillet 2027. | Sur une base de 120 000 Ar, calculer 180 000 Ar le jeudi et 216 000 Ar le vendredi (150 % x 120 %). | Tests de `Tarification::prixNuit` pour le calcul multiplie des coefficients saison et week-end. |
 | 12 | R8 | Sejours de 6, 7, 13 et 14 nuits. | Aucune remise a 6 nuits, 10 % de 7 a 13 nuits et 15 % a partir de 14 nuits. | A tester avec `RemiseLongueDuree::calculer`; verifier aussi l'arrondi sur un sous-total de 1 005 Ar a 10 % (remise de 101 Ar). |
 | 13 | R7 | Sejour du 31 decembre au 2 janvier, ou sejour du 15 au 17 juillet. | Exiger respectivement 5 nuits pour la periode de fete et 3 nuits pour la haute saison. Hors haute saison, le minimum est 1 nuit. | Tests de `SejourMinimal::nuitsMinimum` avec ces periodes et une nuit de basse saison. |
+| 14 | R9 | Client avec 2 ou 5 sejours termines, courriel en majuscules avec espaces, sejour futur ou annule, ou nuit de haute saison. | Donner 5 % a partir de 2 sejours et 8 % a partir de 5. Ignorer les sejours futurs et annules, et ne pas donner la remise si une nuit demandee est en haute saison. | Tests de `RemiseFidelite::pourcentage` sur une base en memoire : Rakoto 5 %, Faly 8 %, variations de courriel, sejours non termines et haute saison. |
 
 ## Table pour les annulations
 
