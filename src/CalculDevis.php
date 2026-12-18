@@ -18,7 +18,7 @@ final class CalculDevis
         if ($erreurs === []) {
             $nuits = Dates::nuits($saisie['arrivee'], $saisie['depart']);
             $minimum = SejourMinimal::nuitsMinimum($nuits);
-            if (count($nuits) < $minimum) {
+            if (\count($nuits) < $minimum) {
                 $erreurs[] = "Ce séjour doit durer au moins $minimum nuits.";
             }
             if (!Disponibilite::estDisponible(
@@ -44,7 +44,7 @@ final class CalculDevis
                 $detail[] = [$nuit, $prix];
                 $sousTotal += $prix;
             }
-            $nombreNuits = count($detail);
+            $nombreNuits = \count($detail);
             $remiseDuree = RemiseLongueDuree::calculer($nombreNuits, $sousTotal);
             $pourcentageFidelite = RemiseFidelite::pourcentage(
                 $db,
