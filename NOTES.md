@@ -21,6 +21,8 @@
 | `Bungalows\Disponibilite` | Verifie en SQL si une reservation confirmee ou une fermeture bloque les dates (R2). |
 | `Bungalows\Saisons` | Retourne le coefficient applicable selon la saison de chaque nuit (R5). |
 | `Bungalows\Tarification` | Calcule le prix de chaque nuit avec saison et majoration du week-end (R5, R6). |
+| `Bungalows\Saisons` | Calcule le coefficient de saison et le prix de chaque nuit (R5). |
+| `Bungalows\RemiseLongueDuree` | Calcule la remise selon le nombre de nuits (R8). |
 
 ## Cas limites
 
@@ -37,7 +39,11 @@
 | 9 | R3 | Vanille a 4 places : 2 adultes et 4 enfants, puis 2 adultes et 5 enfants. | Accepter le premier cas (2 + ceil(4/2) = 4 places) et refuser le second (2 + ceil(5/2) = 5 places). | Tests de `DemandeSejour` aux deux limites de capacite. |
 | 10 | R4 | Sejour de 30 nuits puis sejour de 31 nuits; demande avec 0 adulte. | Accepter la limite de 30 nuits, refuser 31 nuits et refuser toute demande sans adulte. | Tests de `DemandeSejour` pour les deux durees et l'absence d'adulte. |
 | 11 | R5 | Nuits du 5 et 6 janvier, du 14 et 15 juillet, et du 30 novembre et 1er decembre. | Appliquer respectivement les coefficients 150 %, 100 %, 120 %, 150 %, 120 % et 100 %. | Tests de `Saisons::coefficient` sur les bornes des saisons. |
+<<<<<<< Updated upstream
 | 12 | R6 | Nuit du jeudi 15 juillet 2027, puis nuit du vendredi 16 juillet 2027. | Sur une base de 120 000 Ar, calculer 180 000 Ar le jeudi et 216 000 Ar le vendredi (150 % x 120 %). | Tests de `Tarification::prixNuit` pour le calcul multiplie des coefficients saison et week-end. |
+=======
+| 12 | R8 | Sejours de 6, 7, 13 et 14 nuits. | Aucune remise a 6 nuits, 10 % de 7 a 13 nuits et 15 % a partir de 14 nuits. | A tester avec `RemiseLongueDuree::calculer`; verifier aussi l'arrondi sur un sous-total de 1 005 Ar a 10 % (remise de 101 Ar). |
+>>>>>>> Stashed changes
 
 ## Table pour les annulations
 
