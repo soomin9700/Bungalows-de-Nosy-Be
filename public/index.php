@@ -16,6 +16,7 @@ use Bungalows\RemiseLongueDuree;
 use Bungalows\RemiseSejour;
 use Bungalows\Saisons;
 use Bungalows\TaxeSejour;
+use Bungalows\PenaliteAnnulation;
 
 Flight::set('flight.views.path', __DIR__ . '/../app/views');
 
@@ -154,8 +155,70 @@ Flight::route('POST /devis', function (): void {
     ]);
 });
 
-// À AJOUTER PAR VOUS (voir tp-etudiant.md) :
-//   POST /reserver       enregistre la réservation
-//   POST /annuler/@id    annule une réservation
+Flight::route('POST /annuler/@id', function (string $id): void {
+    $db = Base::ouvrir();
+    $dateAnnulation = jourDuFormulaire();
+    $message = null;
+    $resultat = null;
+
+    if (Dates::lire($dateAnnulation) === null) {
+        $message = ['type' => 'erreur', 'texte' => 'La date d’annulation est invalide.'];
+    } else {
+        $requete = $db->prepare('SELECT * FROM reservation WHERE id = :id');
+        $requete->execute(['id' => (int) $id]);
+        $reservation = $requete->fetch();
+
+        if ($reservation === false) {
+            $message = ['type' => 'erreur', 'texte' => 'Réservation inconnue.'];
+        } elseif ($reservation['statut'] !== 'CONFIRMEE') {
+            $message = ['type' => 'erreur', 'texte' => 'Cette réservation est déjà annulée.'];
+        } elseif ($dateAnnulation >= $reservation['depart']) {
+            $message = ['type' => 'erreur', 'texte' => 'Le séjour est terminé; il ne peut plus être annulé.'];
+        } else {
+            $calcul = PenaliteAnnulation::calculer(
+                (int) $reservation['net'],
+                (int) $reservation['verse'],
+                $reservation['arrivee'],
+                $dateAnnulation
+            );
+            $miseAJour = $db->prepare(
+                "UPDATE reservation
+                 SET statut = 'ANNULEE',
+                     penalite = :penalite,
+                     remboursement = :remboursement,
+                     annulee_le = :annulee_le
+                 WHERE id = :id AND statut = 'CONFIRMEE'"
+            );
+            $miseAJour->execute([
+                'penalite' => $calcul['penalite'],
+                'remboursement' => $calcul['remboursement'],
+                'annulee_le' => $dateAnnulation,
+                'id' => (int) $id,
+            ]);
+
+            if ($miseAJour->rowCount() !== 1) {
+                $message = ['type' => 'erreur', 'texte' => 'La réservation a déjà été annulée.'];
+            } else {
+                $message = ['type' => 'ok', 'texte' => 'Réservation annulée.'];
+                $resultat = [
+                    'erreurs' => [],
+                    'lignes' => [
+                        ['Taux de pénalité', $calcul['pourcentage'] . ' %'],
+                        ['Pénalité', $calcul['penalite']],
+                        ['Remboursement', $calcul['remboursement']],
+                        ['Reste dû', $calcul['reste_du']],
+                    ],
+                    'detail' => [],
+                    'reservable' => false,
+                ];
+            }
+        }
+    }
+
+    page([
+        'message' => $message,
+        'resultat' => $resultat,
+    ]);
+});
 
 Flight::start();

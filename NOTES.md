@@ -28,6 +28,7 @@
 | `Bungalows\TaxeSejour` | Calcule la taxe des adultes sur un maximum de 7 nuits (R11). |
 | `Bungalows\Acompte` | Calcule le montant à verser en ligne selon le net et le délai avant l'arrivée (R12). |
 | `Bungalows\SejourMinimal` | Determine la duree minimale selon les nuits de fete et la haute saison (R7). |
+| `Bungalows\PenaliteAnnulation` | Choisit le palier defini dans sa fonction de configuration et calcule les montants associes (R13, R14). |
 
 ## Cas limites
 
@@ -51,15 +52,18 @@
 | 15 | R10 | Faly a 7 nuits : duree 10 %, fidelite 8 %. Faly a 5 nuits : duree 0 %, fidelite 8 %. | Garder seulement la duree dans le premier cas et la fidelite dans le second. En cas d'egalite, garder la duree. | Tests de `RemiseSejour::choisir` pour C, D, D2, aucune remise, l'egalite et l'arrondi : reussis. Apres la correction de R6, le devis HTTP C donne le sous-total attendu de 1 332 000 Ar; le test HTTP D donne aussi les valeurs attendues. |
 | 16 | R11 | 2 adultes pendant 3 nuits, puis 14 nuits (exemple F). | Taxer les 3 nuits (12 000 Ar) puis au plus 7 nuits (28 000 Ar). Les enfants ne sont pas transmis au calcul et ne paient pas cette taxe. | Tests de `TaxeSejour::calculer` pour 3, 7 et plus de 7 nuits reussis. Devis HTTP de l'exemple F : sous-total 3 700 000 Ar, remise 555 000 Ar, net 3 145 000 Ar, taxe 28 000 Ar, total 3 173 000 Ar. |
 | 17 | R12 | Exemples A, F et G du TP. | Acompte de 184 000 Ar pour A, 944 000 Ar pour F; dans G, l'arrivee est dans 3 jours, donc acompte egal au net de 2 340 000 Ar. | Tests HTTP des exemples A, F et G : acomptes conformes. Tests unitaires supplementaires pour le seuil de 7 jours et le plafonnement au net. |
+| 18 | R13, R14 | Arrivee hors saison 7 jours plus tard; arrivee en haute saison 4 jours plus tard; arrivee deja passee. | Appliquer respectivement 30 %, 70 % et 100 % du net; calculer le remboursement et le reste dû selon le montant verse. | 9 cas executes sur `PenaliteAnnulation::calculer`, couvrant les 4 paliers des deux saisons, l'arrivee depassee et l'arrondi de 0,5 vers le haut. |
 
 ## Table pour les annulations
 
-| Jours avant l'arrivee | Hors haute saison | Haute saison |
+| Jours avant l'arrivee | Hors haute saison (`haute_saison = 0`) | Haute saison (`haute_saison = 1`) |
 |---|---|---|
-| 14 jours ou plus | 0 % | 28 jours ou plus : 0 % |
-| De 7 a 13 jours | 30 % | De 14 a 27 jours : 30 % |
-| De 2 a 6 jours | 70 % | De 4 a 13 jours : 70 % |
-| 0 ou 1 jour, ou arrivee deja passee | 100 % | De 0 a 3 jours, ou arrivee deja passee : 100 % |
+| 14 jours ou plus | 14 jours ou plus : 0 % | 28 jours ou plus : 0 % |
+| De 7 a 13 jours | 7 a 13 jours : 30 % | De 14 a 27 jours : 30 % |
+| De 2 a 6 jours | De 2 a 6 jours : 70 % | De 4 a 13 jours : 70 % |
+| 0 ou 1 jour, ou arrivee deja passee | 0 ou 1 jour, ou arrivee deja passee : 100 % | 0 a 3 jours, ou arrivee deja passee : 100 % |
+
+Les paliers des deux saisons sont regroupes dans la fonction `paliers` de `PenaliteAnnulation`; les seuils se modifient dans cette fonction.
 
 ## Reponses aux questions
 
