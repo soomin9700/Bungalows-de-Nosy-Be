@@ -1,37 +1,63 @@
-# Notes du binôme
+# Notes du binome
 
-**Binôme :** Prénom NOM (A) et Prénom NOM (B)
-**Groupe / classe :**
+**Binome :** RAKOTONDRABEARISON Tendry Mbola Nekena (A) et ANDRIAMANAMPISOA Miantsa Sarindra (B), a completer
+**Groupe / classe :** B - P18
 
-## Répartition du travail
+## Repartition du travail
 
 | Niveau | Personne A | Personne B |
 |---|---|---|
-| 1 | | |
-| 2 | | |
-| 3 | | |
+| 1 | Validation de la demande (R1, R3, R4) | Disponibilite (R2) |
+| 2 | Saisons, week-end et duree minimum (R5 a R7) | Remises, taxe et acompte (R8 a R12) |
+| 3 | Annulation (R13, R14) | Reservation sure (R9, R15) |
 
 ## Architecture choisie
 
-Classes créées dans `src/` et rôle de chacune (une ligne par classe).
+| Classe | Ce qu'elle fait |
+|---|---|
+| `Bungalows\Base` | Ouvre la base SQLite. Elle peut aussi preparer une base en memoire pour les tests. |
+| `Bungalows\Dates` | Aide a lire les dates et a faire la liste des nuits. |
+| `Bungalows\DemandeSejour` | Verifie les dates, les adultes, les enfants et la capacite (R1, R3, R4). |
+| `Bungalows\Disponibilite` | Verifie en SQL si une reservation confirmee ou une fermeture bloque les dates (R2). |
 
-## Cas limites repérés (au moins 5)
+## Cas limites
 
-| N° | Exigence | Cas limite | Décision prise | Comment vérifié |
+| N° | Regle | Exemple | Decision | Comment on a verifie |
 |---|---|---|---|---|
-| 1 | | | | |
+| 1 | R2 | Une reservation Ylang va du 10 au 14 janvier. La demande va du 13 au 15 janvier. | Refuser, car il y a une nuit en commun. | Test de `Disponibilite` avec une base en memoire : conflit trouve. |
+| 2 | R2 | Une reservation finit le 16 janvier et la nouvelle demande commence le 16 janvier. | Accepter si rien d'autre ne bloque. Le jour du depart n'est pas une nuit. | Test de `Disponibilite` avec une base en memoire : libre. |
+| 3 | R2 | Vanille est ferme du 1er au 8 mars. Demande du 2 au 4 mars. | Refuser, les dates sont dans la fermeture. | Test avec une base en memoire : fermeture trouvee. |
+| 4 | R2 | Demande du 27 fevrier au 1er mars, juste avant la fermeture. | Accepter, car le 1er mars est le jour du depart. | Test avec une base en memoire : libre. |
+| 5 | R2 | Demande du 8 au 10 mars, jour de la reouverture. | Accepter, car le 8 mars n'est plus dans la fermeture. | Test avec une base en memoire : libre. |
+| 6 | R2 | Une reservation avec le statut `ANNULEE` a les memes dates que la demande. | Accepter, une reservation annulee ne bloque pas. | Test avec une base en memoire : libre. |
+| 7 | R2 | On ignore une reservation pendant le controle de ses dates. Une autre reservation peut aussi etre presente. | Ignorer seulement la reservation demandee. L'autre doit encore bloquer si elle chevauche. | Test avec une base en memoire : exclusion testee avec et sans autre conflit. |
 
-## Table de décision de l'annulation
+## Table pour les annulations
 
-| Jours avant l'arrivée | Hors haute saison | Haute saison |
+| Jours avant l'arrivee | Hors haute saison | Haute saison |
 |---|---|---|
-| | | |
+| 14 jours ou plus | 0 % | 28 jours ou plus : 0 % |
+| De 7 a 13 jours | 30 % | De 14 a 27 jours : 30 % |
+| De 2 a 6 jours | 70 % | De 4 a 13 jours : 70 % |
+| 0 ou 1 jour, ou arrivee deja passee | 100 % | De 0 a 3 jours, ou arrivee deja passee : 100 % |
 
-## Réponses aux questions
+## Reponses aux questions
 
-1. 
-2. 
+1. Il y a un chevauchement si `debut existant < depart demande` et `fin existante > arrivee demandee`. Par exemple, du 10 au 14 et du 14 au 16 janvier ne se chevauchent pas. Mais du 10 au 14 et du 13 au 15 se chevauchent.
+2. Dans un hotel, un client peut partir le matin et un autre arriver le meme jour plus tard. Le personnel nettoie la chambre entre les deux. Ils ne dorment pas dans le bungalow la meme nuit.
+3. Dans l'exemple C, la remise fidelite peut s'appliquer, mais la remise longue duree est plus forte : 10 % au lieu de 8 %. On garde seulement la plus forte. Dans E, la remise fidelite ne s'applique pas du tout, car le sejour contient une nuit de haute saison.
+4. La taxe compte seulement les 7 premieres nuits. Il y a 2 adultes : 2 adultes x 2 000 Ar x 7 nuits = 28 000 Ar.
+5. Pour une arrivee le 14 juillet, on n'est pas encore en haute saison. Une annulation 13 jours avant donne 30 %. Pour une arrivee le 15 juillet, c'est la haute saison et les seuils sont doubles : 13 jours avant donne 70 %. C'est la nuit d'arrivee qui compte.
+6. Si on efface la reservation, la gerante perd son historique. Elle ne voit plus la date et le statut de l'annulation, ni les montants verses et rembourses. Il faut garder la ligne et changer le statut en `ANNULEE`.
+7. Sans verrou, A verifie que le bungalow est libre. B fait la meme verification avant que A ajoute sa reservation. A ajoute sa reservation, puis B ajoute aussi la sienne. Avec `BEGIN IMMEDIATE`, la premiere transaction prend le verrou avant la verification. La deuxieme ne peut donc pas faire son controle en meme temps ; elle doit ensuite voir le conflit ou gerer une erreur de verrou.
 
-## Bogue le plus instructif
+### Question bonus
 
-Cinq lignes : le symptôme, la cause, la correction.
+Le declencheur SQL ajoute une protection si quelqu'un ajoute une reservation directement dans la base. Mais il ne remplace pas la transaction de l'application. `BEGIN IMMEDIATE` aide a faire la verification et l'ajout ensemble, sans qu'une autre reservation passe entre les deux. Les deux protections servent a des choses proches mais differentes.
+
+## Bogue qui nous a appris quelque chose
+
+- **Le probleme :** une demande libre affiche le bouton pour reserver alors que la route `/reserver` n'est pas encore ajoutee.
+- **Pourquoi :** la variable `reservable` passe a `true` apres les controles, meme si le devis et la reservation ne sont pas encore faits.
+- **Ce qu'on doit faire :** afficher le bouton seulement quand le devis et la route de reservation sont prets.
+- **Comment verifier :** envoyer une demande libre avant d'ajouter la route, puis verifier que le bouton ne s'affiche plus apres la correction.
