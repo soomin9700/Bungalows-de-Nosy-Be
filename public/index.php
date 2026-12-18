@@ -8,9 +8,11 @@ use Bungalows\Base;
 use Bungalows\Dates;
 use Bungalows\DemandeSejour;
 use Bungalows\Disponibilite;
+use Bungalows\RemiseFidelite;
 use Bungalows\SejourMinimal;
 use Bungalows\Tarification;
 use Bungalows\RemiseLongueDuree;
+use Bungalows\RemiseSejour;
 use Bungalows\Saisons;
 
 Flight::set('flight.views.path', __DIR__ . '/../app/views');
@@ -90,6 +92,7 @@ Flight::route('POST /devis', function (): void {
     $sousTotal = 0;
     $nombreNuits = 0;
     $remiseDuree = ['pourcentage' => 0, 'montant' => 0];
+    $remiseFinale = ['type' => 'aucune', 'pourcentage' => 0, 'montant' => 0, 'net' => 0];
     if ($erreurs === []) {
         foreach ($nuits as $nuit) {
             $prix = Tarification::prixNuit((int) $bungalow['prix_base'], $nuit);
@@ -98,6 +101,17 @@ Flight::route('POST /devis', function (): void {
         }
         $nombreNuits = count($detail);
         $remiseDuree = RemiseLongueDuree::calculer($nombreNuits, $sousTotal);
+        $pourcentageFidelite = RemiseFidelite::pourcentage(
+            $db,
+            $saisie['email'],
+            $jour,
+            $nuits
+        );
+        $remiseFinale = RemiseSejour::choisir(
+            $sousTotal,
+            $remiseDuree['pourcentage'],
+            $pourcentageFidelite
+        );
     }
 
     $resultat = [
@@ -106,8 +120,14 @@ Flight::route('POST /devis', function (): void {
             ? [
                 ['Nombre de nuits', $nombreNuits . ' nuits'],
                 ['Sous-total', $sousTotal],
-                ['Remise longue durée (' . $remiseDuree['pourcentage'] . ' %)', $remiseDuree['montant']],
-                ['Net après remise longue durée', $sousTotal - $remiseDuree['montant']],
+                [
+                    'Remise retenue',
+                    $remiseFinale['pourcentage'] > 0
+                        ? $remiseFinale['type'] . ' (' . $remiseFinale['pourcentage'] . ' %)'
+                        : 'Aucune',
+                ],
+                ['Montant de la remise', $remiseFinale['montant']],
+                ['Net', $remiseFinale['net']],
             ]
             : [],
         'detail' => $detail,
