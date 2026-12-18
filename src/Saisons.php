@@ -29,12 +29,4 @@ final class Saisons
         return 100;
     }
 
-    public static function prixNuit(int $prixBase, string $date): int
-    {
-        return (int) round(
-            $prixBase * self::coefficient($date) / 100,
-            0,
-            PHP_ROUND_HALF_UP
-        );
-    }
 }
