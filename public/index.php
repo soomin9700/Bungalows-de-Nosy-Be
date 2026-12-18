@@ -4,19 +4,11 @@ declare(strict_types=1);
 // Lancer : php -S localhost:8000 -t public   (depuis le dossier du projet)
 require __DIR__ . '/../vendor/autoload.php';
 
-use Bungalows\Acompte;
 use Bungalows\Base;
+use Bungalows\CalculDevis;
 use Bungalows\Dates;
-use Bungalows\DemandeSejour;
-use Bungalows\Disponibilite;
-use Bungalows\RemiseFidelite;
-use Bungalows\SejourMinimal;
-use Bungalows\Tarification;
-use Bungalows\RemiseLongueDuree;
-use Bungalows\RemiseSejour;
-use Bungalows\Saisons;
-use Bungalows\TaxeSejour;
 use Bungalows\PenaliteAnnulation;
+use Bungalows\Reservation;
 
 Flight::set('flight.views.path', __DIR__ . '/../app/views');
 
@@ -66,92 +58,48 @@ Flight::route('GET /', fn () => page());
 
 Flight::route('POST /devis', function (): void {
     $saisie = demande();
-    
     $db = Base::ouvrir();
-    $requete = $db->prepare('SELECT * FROM bungalow WHERE id = :id');
-    $requete->execute(['id' => $saisie['id_bungalow']]);
-    $bungalow = $requete->fetch() ?: null;
     $jour = jourDuFormulaire();
-
-    $erreurs = DemandeSejour::erreurs($saisie, $bungalow, $jour);
-    $nuits = [];
-    if ($erreurs === []) {
-        $nuits = Dates::nuits($saisie['arrivee'], $saisie['depart']);
-        $minimum = SejourMinimal::nuitsMinimum($nuits);
-        if (count($nuits) < $minimum) {
-            $erreurs[] = "Ce séjour doit durer au moins $minimum nuits.";
-        }
-        if (!Disponibilite::estDisponible(
-            $db,
-            $saisie['id_bungalow'],
-            $saisie['arrivee'],
-            $saisie['depart']
-        )) {
-            $erreurs[] = 'Le bungalow n’est pas disponible pour ces dates.';
-        }
-    }
-
-    $detail = [];
-    $sousTotal = 0;
-    $nombreNuits = 0;
-    $remiseDuree = ['pourcentage' => 0, 'montant' => 0];
-    $remiseFinale = ['type' => 'aucune', 'pourcentage' => 0, 'montant' => 0, 'net' => 0];
-    $taxe = 0;
-    $total = 0;
-    $acompte = 0;
-    if ($erreurs === []) {
-        foreach ($nuits as $nuit) {
-            $prix = Tarification::prixNuit((int) $bungalow['prix_base'], $nuit);
-            $detail[] = [$nuit, $prix];
-            $sousTotal += $prix;
-        }
-        $nombreNuits = count($detail);
-        $remiseDuree = RemiseLongueDuree::calculer($nombreNuits, $sousTotal);
-        $pourcentageFidelite = RemiseFidelite::pourcentage(
-            $db,
-            $saisie['email'],
-            $jour,
-            $nuits
-        );
-        $remiseFinale = RemiseSejour::choisir(
-            $sousTotal,
-            $remiseDuree['pourcentage'],
-            $pourcentageFidelite
-        );
-        $taxe = TaxeSejour::calculer($saisie['adultes'], $nombreNuits);
-        $total = $remiseFinale['net'] + $taxe;
-        $joursAvantArrivee = Dates::ecartJours($jour, $saisie['arrivee']);
-        $acompte = Acompte::calculer($remiseFinale['net'], $joursAvantArrivee);
-    }
-
-    $resultat = [
-        'erreurs' => $erreurs,
-        'lignes' => $erreurs === []
-            ? [
-                ['Nombre de nuits', $nombreNuits . ' nuits'],
-                ['Sous-total', $sousTotal],
-                [
-                    'Remise retenue',
-                    $remiseFinale['pourcentage'] > 0
-                        ? $remiseFinale['type'] . ' (' . $remiseFinale['pourcentage'] . ' %)'
-                        : 'Aucune',
-                ],
-                ['Montant de la remise', $remiseFinale['montant']],
-                ['Net', $remiseFinale['net']],
-                ['Taxe de séjour (payée sur place)', $taxe],
-                ['Total', $total],
-                ['Acompte à verser en ligne', $acompte],
-            ]
-            : [],
-        'detail' => $detail,
-        'reservable' => $erreurs === [],
-    ];
+    $devis = CalculDevis::calculer($db, $saisie, $jour);
     page([
         'saisie' => $saisie,
-        'resultat' => $resultat,
-        'message' => $erreurs === []
+        'jour' => $jour,
+        'resultat' => $devis['resultat'],
+        'message' => $devis['erreurs'] === []
             ? ['type' => 'ok', 'texte' => 'Demande acceptable.']
             : null,
+    ]);
+});
+
+Flight::route('POST /reserver', function (): void {
+    $saisie = demande();
+    $jour = jourDuFormulaire();
+    $reservation = Reservation::reserver(Base::ouvrir(), $saisie, $jour);
+
+    if ($reservation['erreurs'] !== []) {
+        $devis = $reservation['devis'];
+        $resultat = $devis['resultat'] ?? [
+            'erreurs' => $reservation['erreurs'],
+            'lignes' => [],
+            'detail' => [],
+            'reservable' => false,
+        ];
+        $resultat['reservable'] = false;
+        page([
+            'saisie' => $saisie,
+            'jour' => $jour,
+            'resultat' => $resultat,
+        ]);
+        return;
+    }
+
+    $montantVerse = number_format($reservation['devis']['acompte'], 0, ',', ' ');
+    page([
+        'jour' => $jour,
+        'message' => [
+            'type' => 'ok',
+            'texte' => "Réservation n° {$reservation['id']} confirmée. Acompte de {$montantVerse} Ar enregistré comme versé.",
+        ],
     ]);
 });
 
