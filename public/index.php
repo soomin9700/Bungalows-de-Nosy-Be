@@ -14,6 +14,7 @@ use Bungalows\Tarification;
 use Bungalows\RemiseLongueDuree;
 use Bungalows\RemiseSejour;
 use Bungalows\Saisons;
+use Bungalows\TaxeSejour;
 
 Flight::set('flight.views.path', __DIR__ . '/../app/views');
 
@@ -93,6 +94,8 @@ Flight::route('POST /devis', function (): void {
     $nombreNuits = 0;
     $remiseDuree = ['pourcentage' => 0, 'montant' => 0];
     $remiseFinale = ['type' => 'aucune', 'pourcentage' => 0, 'montant' => 0, 'net' => 0];
+    $taxe = 0;
+    $total = 0;
     if ($erreurs === []) {
         foreach ($nuits as $nuit) {
             $prix = Tarification::prixNuit((int) $bungalow['prix_base'], $nuit);
@@ -112,6 +115,8 @@ Flight::route('POST /devis', function (): void {
             $remiseDuree['pourcentage'],
             $pourcentageFidelite
         );
+        $taxe = TaxeSejour::calculer($saisie['adultes'], $nombreNuits);
+        $total = $remiseFinale['net'] + $taxe;
     }
 
     $resultat = [
@@ -128,6 +133,8 @@ Flight::route('POST /devis', function (): void {
                 ],
                 ['Montant de la remise', $remiseFinale['montant']],
                 ['Net', $remiseFinale['net']],
+                ['Taxe de séjour (payée sur place)', $taxe],
+                ['Total', $total],
             ]
             : [],
         'detail' => $detail,
