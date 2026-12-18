@@ -16,9 +16,21 @@
 | Classe | Ce qu'elle fait |
 |---|---|
 | `Bungalows\Base` | Ouvre la base SQLite. Elle peut aussi preparer une base en memoire pour les tests. |
+| `Bungalows\CalculDevis` | Refait les controles et calcule le devis pour une demande, reutilise par les routes devis et reservation. |
 | `Bungalows\Dates` | Aide a lire les dates et a faire la liste des nuits. |
 | `Bungalows\DemandeSejour` | Verifie les dates, les adultes, les enfants et la capacite (R1, R3, R4). |
 | `Bungalows\Disponibilite` | Verifie en SQL si une reservation confirmee ou une fermeture bloque les dates (R2). |
+| `Bungalows\Saisons` | Retourne le coefficient applicable selon la saison de chaque nuit (R5). |
+| `Bungalows\Tarification` | Calcule le prix de chaque nuit avec saison et majoration du week-end (R5, R6). |
+| `Bungalows\Saisons` | Calcule le coefficient de saison et le prix de chaque nuit (R5). |
+| `Bungalows\RemiseLongueDuree` | Calcule la remise selon le nombre de nuits (R8). |
+| `Bungalows\RemiseFidelite` | Calcule le pourcentage de fidelite selon les sejours termines et la saison du sejour demande (R9). |
+| `Bungalows\RemiseSejour` | Choisit une seule remise et calcule le net (R10). |
+| `Bungalows\TaxeSejour` | Calcule la taxe des adultes sur un maximum de 7 nuits (R11). |
+| `Bungalows\Acompte` | Calcule le montant à verser en ligne selon le net et le délai avant l'arrivée (R12). |
+| `Bungalows\SejourMinimal` | Determine la duree minimale selon les nuits de fete et la haute saison (R7). |
+| `Bungalows\PenaliteAnnulation` | Choisit le palier defini dans sa fonction de configuration et calcule les montants associes (R13, R14). |
+| `Bungalows\Reservation` | Recalcule le devis, verifie la disponibilite et enregistre la reservation dans une transaction `BEGIN IMMEDIATE` (R15). |
 
 ## Cas limites
 
@@ -34,15 +46,27 @@
 | 8 | R1 | Arrivee le 30 fevrier, arrivee dans le passe, ou depart le meme jour que l'arrivee. | Refuser une date impossible, une arrivee passee ou un depart qui n'est pas apres l'arrivee. Une arrivee a la date du jour est acceptee. | Tests de `DemandeSejour` avec le 30 fevrier, une arrivee passee et un sejour commencant le jour meme. |
 | 9 | R3 | Vanille a 4 places : 2 adultes et 4 enfants, puis 2 adultes et 5 enfants. | Accepter le premier cas (2 + ceil(4/2) = 4 places) et refuser le second (2 + ceil(5/2) = 5 places). | Tests de `DemandeSejour` aux deux limites de capacite. |
 | 10 | R4 | Sejour de 30 nuits puis sejour de 31 nuits; demande avec 0 adulte. | Accepter la limite de 30 nuits, refuser 31 nuits et refuser toute demande sans adulte. | Tests de `DemandeSejour` pour les deux durees et l'absence d'adulte. |
+| 11 | R5 | Nuits du 5 et 6 janvier, du 14 et 15 juillet, et du 30 novembre et 1er decembre. | Appliquer respectivement les coefficients 150 %, 100 %, 120 %, 150 %, 120 % et 100 %. | Tests de `Saisons::coefficient` sur les bornes des saisons. |
+| 12 | R6 | Nuits du jeudi 15, vendredi 16, samedi 17 et dimanche 18 juillet 2027. | Sur une base de 120 000 Ar, calculer 180 000 Ar jeudi, 216 000 Ar vendredi et samedi, puis 180 000 Ar dimanche. Le dimanche ne recoit pas la majoration week-end. | Tests de `Tarification::prixNuit` sur les jours de semaine, le dimanche et l'arrondi au ariary entier. |
+| 12 | R8 | Sejours de 6, 7, 13 et 14 nuits. | Aucune remise a 6 nuits, 10 % de 7 a 13 nuits et 15 % a partir de 14 nuits. | A tester avec `RemiseLongueDuree::calculer`; verifier aussi l'arrondi sur un sous-total de 1 005 Ar a 10 % (remise de 101 Ar). |
+| 13 | R7 | Sejour du 31 decembre au 2 janvier, ou sejour du 15 au 17 juillet. | Exiger respectivement 5 nuits pour la periode de fete et 3 nuits pour la haute saison. Hors haute saison, le minimum est 1 nuit. | Tests de `SejourMinimal::nuitsMinimum` avec ces periodes et une nuit de basse saison. |
+| 14 | R9 | Client avec 2 ou 5 sejours termines, courriel en majuscules avec espaces, sejour futur ou annule, ou nuit de haute saison. | Donner 5 % a partir de 2 sejours et 8 % a partir de 5. Ignorer les sejours futurs et annules, et ne pas donner la remise si une nuit demandee est en haute saison. | Tests de `RemiseFidelite::pourcentage` sur une base en memoire : Rakoto 5 %, Faly 8 %, variations de courriel, sejours non termines et haute saison. |
+| 15 | R10 | Faly a 7 nuits : duree 10 %, fidelite 8 %. Faly a 5 nuits : duree 0 %, fidelite 8 %. | Garder seulement la duree dans le premier cas et la fidelite dans le second. En cas d'egalite, garder la duree. | Tests de `RemiseSejour::choisir` pour C, D, D2, aucune remise, l'egalite et l'arrondi : reussis. Apres la correction de R6, le devis HTTP C donne le sous-total attendu de 1 332 000 Ar; le test HTTP D donne aussi les valeurs attendues. |
+| 16 | R11 | 2 adultes pendant 3 nuits, puis 14 nuits (exemple F). | Taxer les 3 nuits (12 000 Ar) puis au plus 7 nuits (28 000 Ar). Les enfants ne sont pas transmis au calcul et ne paient pas cette taxe. | Tests de `TaxeSejour::calculer` pour 3, 7 et plus de 7 nuits reussis. Devis HTTP de l'exemple F : sous-total 3 700 000 Ar, remise 555 000 Ar, net 3 145 000 Ar, taxe 28 000 Ar, total 3 173 000 Ar. |
+| 17 | R12 | Exemples A, F et G du TP. | Acompte de 184 000 Ar pour A, 944 000 Ar pour F; dans G, l'arrivee est dans 3 jours, donc acompte egal au net de 2 340 000 Ar. | Tests HTTP des exemples A, F et G : acomptes conformes. Tests unitaires supplementaires pour le seuil de 7 jours et le plafonnement au net. |
+| 18 | R13, R14 | Arrivee hors saison 7 jours plus tard; arrivee en haute saison 4 jours plus tard; arrivee deja passee. | Appliquer respectivement 30 %, 70 % et 100 % du net; calculer le remboursement et le reste dû selon le montant verse. | 9 cas executes sur `PenaliteAnnulation::calculer`, couvrant les 4 paliers des deux saisons, l'arrivee depassee et l'arrondi de 0,5 vers le haut. |
+| 19 | R15 | Deux connexions controlent le meme bungalow et les memes dates avant d'inserer. | Sans verrou, les deux verifications passent et les insertions creent un doublon. Avec `BEGIN IMMEDIATE`, la seconde demande est refusee pendant la transaction; apres le commit, le controle de disponibilite la refuse aussi. | `php concurrence.php` montre les deux cas. Test de `Reservation::reserver` : insertion valide, doublon refuse et rollback sur exception. |
 
 ## Table pour les annulations
 
-| Jours avant l'arrivee | Hors haute saison | Haute saison |
+| Jours avant l'arrivee | Hors haute saison (`haute_saison = 0`) | Haute saison (`haute_saison = 1`) |
 |---|---|---|
-| 14 jours ou plus | 0 % | 28 jours ou plus : 0 % |
-| De 7 a 13 jours | 30 % | De 14 a 27 jours : 30 % |
-| De 2 a 6 jours | 70 % | De 4 a 13 jours : 70 % |
-| 0 ou 1 jour, ou arrivee deja passee | 100 % | De 0 a 3 jours, ou arrivee deja passee : 100 % |
+| 14 jours ou plus | 14 jours ou plus : 0 % | 28 jours ou plus : 0 % |
+| De 7 a 13 jours | 7 a 13 jours : 30 % | De 14 a 27 jours : 30 % |
+| De 2 a 6 jours | De 2 a 6 jours : 70 % | De 4 a 13 jours : 70 % |
+| 0 ou 1 jour, ou arrivee deja passee | 0 ou 1 jour, ou arrivee deja passee : 100 % | 0 a 3 jours, ou arrivee deja passee : 100 % |
+
+Les paliers des deux saisons sont regroupes dans la fonction `paliers` de `PenaliteAnnulation`; les seuils se modifient dans cette fonction.
 
 ## Reponses aux questions
 
