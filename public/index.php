@@ -5,10 +5,10 @@ declare(strict_types=1);
 require __DIR__ . '/../vendor/autoload.php';
 
 use Bungalows\Base;
+use Bungalows\Dates;
 use Bungalows\DemandeSejour;
 use Bungalows\Disponibilite;
-use Bungalows\Dates;
-use Bungalows\Saisons;
+use Bungalows\Tarification;
 
 Flight::set('flight.views.path', __DIR__ . '/../app/views');
 
@@ -79,7 +79,7 @@ Flight::route('POST /devis', function (): void {
     $sousTotal = 0;
     if ($erreurs === []) {
         foreach (Dates::nuits($saisie['arrivee'], $saisie['depart']) as $nuit) {
-            $prix = Saisons::prixNuit((int) $bungalow['prix_base'], $nuit);
+            $prix = Tarification::prixNuit((int) $bungalow['prix_base'], $nuit);
             $detail[] = [$nuit, $prix];
             $sousTotal += $prix;
         }
@@ -88,7 +88,7 @@ Flight::route('POST /devis', function (): void {
     $resultat = [
         'erreurs' => $erreurs,
         'lignes' => $erreurs === []
-            ? [['Nombre de nuits', count($detail) . ' nuits'], ['Sous-total saisonnier', $sousTotal]]
+            ? [['Nombre de nuits', count($detail) . ' nuits'], ['Sous-total', $sousTotal]]
             : [],
         'detail' => $detail,
         'reservable' => $erreurs === [],
